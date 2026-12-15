@@ -94,9 +94,16 @@ export const port = makeValidator<number>((input: string) => {
 
 export const url = makeValidator<string>((x: string) => {
   try {
-    new URL(x)
+    const parsed = new URL(x)
+    // Documented as "a URL with a protocol and hostname": opaque URLs such
+    // as "javascript:alert(1)", "data:text/html,..." and "mailto:a@b.com"
+    // parse fine but have no hostname.
+    if (!parsed.hostname) {
+      throw new EnvError(`Invalid url`)
+    }
     return x
-  } catch {
+  } catch (e) {
+    if (e instanceof EnvError) throw e
     // Not logging the url value as it could contain sensitive data
     throw new EnvError(`Invalid url`)
   }
