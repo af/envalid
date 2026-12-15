@@ -150,6 +150,11 @@ test('url()', () => {
   assertPassthrough({ FOO: 'custom://foo.com/bar/baz?hi=1' }, { FOO: url() })
 
   expect(() => cleanEnv({ FOO: 'abc' }, { FOO: url() }, makeSilent)).toThrow()
+  // A hostname is required: opaque URLs must not pass
+  expect(() => cleanEnv({ FOO: 'javascript:alert(1)' }, { FOO: url() }, makeSilent)).toThrow()
+  expect(() => cleanEnv({ FOO: 'data:text/html,hello' }, { FOO: url() }, makeSilent)).toThrow()
+  expect(() => cleanEnv({ FOO: 'mailto:foo@example.com' }, { FOO: url() }, makeSilent)).toThrow()
+  assertPassthrough({ FOO: 'postgres://user:pass@db.example.com:5432/app' }, { FOO: url() })
 })
 
 test('str()', () => {
