@@ -101,6 +101,12 @@ test('host()', () => {
   assertPassthrough({ FOO: '::1' }, spec) // Loopback IPv6 address RFC4291
   assertPassthrough({ FOO: 'fe80::a%en1' }, spec) // Scoped IPv6 address RFC6874
   assertPassthrough({ FOO: '64:ff9b::1.1.1.1' }, spec) // NAT64 IPv4/IPv6 translation RFC6052
+  assertPassthrough({ FOO: '::ffff:192.168.0.1' }, spec) // IPv4-mapped IPv6 address RFC4291
+  assertPassthrough({ FOO: '1:2:3:4:5:6:1.2.3.4' }, spec) // full form with dotted IPv4
+  assertPassthrough({ FOO: '1:2:3:4:5:6:7::' }, spec) // "::" standing for the last group
+  for (const FOO of ['1:2:3:4:5:6:7:8:9::1', '1:2:3:4::5:6:7:8', '1::2::3']) {
+    expect(() => cleanEnv({ FOO }, spec, makeSilent)).toThrow()
+  }
 
   expect(() => cleanEnv({ FOO: '' }, spec, makeSilent)).toThrow()
   expect(() => cleanEnv({ FOO: 'example.com.' }, spec, makeSilent)).toThrow()

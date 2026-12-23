@@ -22,12 +22,23 @@ const isFQDN = (input: string) => {
 // If you want a more exhaustive check, create your own custom validator
 const ipv4Regex =
   /^(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])(\.(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])){3}$/
-const ipv6Regex =
-  /^(([0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|([0-9a-f]{1,4}:)+:([0-9a-f]{1,4}:)*[0-9a-f]{1,4}|([0-9a-f]{1,4}:)*::([0-9a-f]{1,4}:)*[0-9a-f]{0,4}|::|(([0-9a-f]{1,4}:){1,6}|:):((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))(%[0-9a-z.\-:]+)?$/i
+const ipv6GroupRegex = /^[0-9a-f]{1,4}$/i
+
+const isIPv6 = (input: string) => {
+  const address = input
+    .replace(/%[0-9a-z.\-:]+$/i, '') // zone ID, e.g. "%eth0"
+    // A trailing dotted IPv4 address stands for the last two groups
+    .replace(/(?<=:)[0-9.]+$/, (tail) => (ipv4Regex.test(tail) ? '0:0' : tail))
+  const halves = address.split('::') // "::" may appear only once
+  if (halves.length > 2) return false
+  const groups = halves.flatMap((half) => (half ? half.split(':') : []))
+  if (!groups.every((group) => ipv6GroupRegex.test(group))) return false
+  return halves.length === 2 ? groups.length < 8 : groups.length === 8
+}
 
 const isIP = (input: string) => {
   if (!input.length) return false
-  return ipv4Regex.test(input) || ipv6Regex.test(input)
+  return ipv4Regex.test(input) || isIPv6(input)
 }
 
 const EMAIL_REGEX = /^[^@\s]+@[^@\s]+\.[^@\s]+$/ // intentionally non-exhaustive
