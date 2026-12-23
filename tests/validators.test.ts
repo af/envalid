@@ -104,6 +104,15 @@ test('host()', () => {
 
   expect(() => cleanEnv({ FOO: '' }, spec, makeSilent)).toThrow()
   expect(() => cleanEnv({ FOO: 'example.com.' }, spec, makeSilent)).toThrow()
+  // Invalid IPv4 addresses must not pass as domain names
+  expect(() => cleanEnv({ FOO: '256.256.256.256' }, spec, makeSilent)).toThrow()
+  expect(() => cleanEnv({ FOO: '999.1.1.1' }, spec, makeSilent)).toThrow()
+  expect(() => cleanEnv({ FOO: 'example.123' }, spec, makeSilent)).toThrow()
+  // Labels are at most 63 chars, the whole name at most 253
+  expect(() => cleanEnv({ FOO: `${'a'.repeat(64)}.com` }, spec, makeSilent)).toThrow()
+  expect(() => cleanEnv({ FOO: `${'a.'.repeat(127)}com` }, spec, makeSilent)).toThrow()
+  assertPassthrough({ FOO: `${'a'.repeat(63)}.com` }, spec)
+  assertPassthrough({ FOO: '123.example.com' }, spec)
 })
 
 test('port()', () => {

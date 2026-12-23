@@ -3,14 +3,18 @@ import { makeExactValidator, makeStructuredValidator, makeValidator } from './ma
 
 // Simplified adaptation of https://github.com/validatorjs/validator.js/blob/master/src/lib/isFQDN.js
 const isFQDN = (input: string) => {
-  if (!input.length) return false
+  if (!input.length || input.length > 253) return false
   const parts = input.split('.')
   for (let part: string, i = 0; i < parts.length; i++) {
     part = parts[i]
+    if (part.length > 63) return false
     if (!/^[a-z\u00a1-\uffff0-9-]+$/i.test(part)) return false
     if (/[\uff01-\uff5e]/.test(part)) return false // disallow full-width chars
     if (part[0] === '-' || part[part.length - 1] === '-') return false
   }
+  // The final label (TLD) must not be all numeric. Without this, invalid
+  // IPv4 addresses such as "256.256.256.256" pass as domain names.
+  if (/^[0-9]+$/.test(parts[parts.length - 1])) return false
   return true
 }
 
