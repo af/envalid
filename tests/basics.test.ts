@@ -1,5 +1,5 @@
 import { describe, test, expect, vi } from 'vitest'
-import { cleanEnv, str, num, type ReporterOptions } from '../src'
+import { cleanEnv, str, num, bool, EnvMissingError, type ReporterOptions } from '../src'
 import { assertPassthrough } from './utils'
 import { expectTypeOf } from 'expect-type'
 
@@ -11,6 +11,33 @@ test('string passthrough', () => {
 
 test('missing required string field', () => {
   expect(() => cleanEnv({}, { FOO: str() }, makeSilent)).toThrow()
+})
+
+test('requiredWhen throws EnvMissingError without exiting when reporter is null', () => {
+  const exitSpy = vi.spyOn(process, 'exit').mockImplementation((() => {}) as never)
+  const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+  try {
+    expect(() =>
+      cleanEnv(
+        { ENABLED: 'true' },
+        {
+          ENABLED: bool(),
+          SECRET: str({
+            default: undefined,
+            desc: 'Secret token',
+            requiredWhen: (env) => Boolean(env.ENABLED),
+          }),
+        },
+        makeSilent,
+      ),
+    ).toThrow(new EnvMissingError('Secret token'))
+    expect(exitSpy).not.toHaveBeenCalled()
+    expect(errorSpy).not.toHaveBeenCalled()
+  } finally {
+    exitSpy.mockRestore()
+    errorSpy.mockRestore()
+  }
 })
 
 test('output is immutable', () => {

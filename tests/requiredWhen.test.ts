@@ -154,4 +154,47 @@ describe('requiredWhen', () => {
       },
     })
   })
+
+  test('throws EnvMissingError without invoking defaultReporter when reporter is null', () => {
+    const spec = {
+      autoExtractId: bool(),
+      id: num({
+        default: undefined,
+        desc: 'Item ID',
+        requiredWhen: (cleanedEnv) => !cleanedEnv['autoExtractId'],
+      }),
+    }
+
+    expect(() => cleanEnv({ autoExtractId: 'false' }, spec, { reporter: null })).toThrow(
+      EnvMissingError,
+    )
+    expect(mockedDefaultReporter).not.toHaveBeenCalled()
+
+    const env = cleanEnv({ autoExtractId: 'true' }, spec, { reporter: null })
+    expect(env).toEqual({ autoExtractId: true, id: undefined })
+    expect(mockedDefaultReporter).not.toHaveBeenCalled()
+  })
+
+  test('passes requiredWhen errors to a custom reporter', () => {
+    const customReporter = vi.fn()
+    cleanEnv(
+      { autoExtractId: 'false' },
+      {
+        autoExtractId: bool(),
+        id: num({
+          default: undefined,
+          desc: 'Item ID',
+          requiredWhen: (cleanedEnv) => !cleanedEnv['autoExtractId'],
+        }),
+      },
+      { reporter: customReporter },
+    )
+
+    expect(mockedDefaultReporter).not.toHaveBeenCalled()
+    expect(customReporter).toHaveBeenCalledTimes(1)
+    expect(customReporter).toHaveBeenCalledWith({
+      env: { autoExtractId: false, id: undefined },
+      errors: { id: new EnvMissingError('Item ID') },
+    })
+  })
 })
