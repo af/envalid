@@ -117,12 +117,16 @@ export function getSanitizedEnv<S>(
         spec.requiredWhen !== undefined &&
         spec.requiredWhen(cleanedEnv)
       ) {
-        errors[k] = new EnvMissingError(formatSpecDescription(spec))
+        const err = new EnvMissingError(formatSpecDescription(spec))
+        if (options?.reporter === null) throw err
+        errors[k] = err
       }
     }
   }
 
-  const reporter = options?.reporter || defaultReporter
-  reporter({ errors, env: cleanedEnv })
+  if (options?.reporter !== null) {
+    const reporter = options?.reporter || defaultReporter
+    reporter({ errors, env: cleanedEnv })
+  }
   return cleanedEnv
 }
