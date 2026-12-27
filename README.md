@@ -223,6 +223,10 @@ argument required in the third position:
   middleware (see src/middleware.ts), which you can mix and match with your own
   custom logic to get the behavior you desire.
 
+By default, object spread and `Object.keys()` skip the environment flags such as `isTest`.
+To include them, pass `(env, raw) => accessorMiddleware(env, raw, { enumerable: true })`
+as the third argument to `customCleanEnv()`.
+
 ## FAQ
 
 ### Can I call `structuredClone()` on Envalid's validated output?

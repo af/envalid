@@ -2,6 +2,24 @@ import { describe, test, expect } from 'vitest'
 import { cleanEnv, customCleanEnv, str } from '../src'
 import { accessorMiddleware, strictProxyMiddleware } from '../src/middleware'
 
+test('accessorMiddleware can include environment flags in object spreads', () => {
+  const raw = { NODE_ENV: 'test' }
+  const specs = { FOO: str() }
+  expect({ ...cleanEnv({ ...raw, FOO: 'bar' }, specs) }).toEqual({ FOO: 'bar' })
+
+  const env = customCleanEnv({ ...raw, FOO: 'bar' }, specs, (cleaned, original) =>
+    accessorMiddleware(cleaned, original, { enumerable: true }),
+  )
+  expect({ ...env }).toEqual({
+    FOO: 'bar',
+    isDev: false,
+    isDevelopment: false,
+    isProd: false,
+    isProduction: false,
+    isTest: true,
+  })
+})
+
 describe('customCleanEnv middleware type inference', () => {
   test('allows access to properties on the output object', () => {
     const raw = { FOO: 'bar' }

@@ -63,7 +63,11 @@ export const strictProxyMiddleware = <T extends object>(
   })
 }
 
-export const accessorMiddleware = <T>(envObj: T, rawEnv: unknown) => {
+export const accessorMiddleware = <T>(
+  envObj: T,
+  rawEnv: unknown,
+  { enumerable = false }: { enumerable?: boolean } = {},
+) => {
   // Attach is{Prod/Dev/Test} properties for more readable NODE_ENV checks
   // Note that isDev and isProd are just aliases to isDevelopment and isProduction
 
@@ -74,11 +78,11 @@ export const accessorMiddleware = <T>(envObj: T, rawEnv: unknown) => {
   const isProd = !computedNodeEnv || computedNodeEnv === 'production'
 
   Object.defineProperties(envObj, {
-    isDevelopment: { value: computedNodeEnv === 'development' },
-    isDev: { value: computedNodeEnv === 'development' },
-    isProduction: { value: isProd },
-    isProd: { value: isProd },
-    isTest: { value: computedNodeEnv === 'test' },
+    isDevelopment: { enumerable, value: computedNodeEnv === 'development' },
+    isDev: { enumerable, value: computedNodeEnv === 'development' },
+    isProduction: { enumerable, value: isProd },
+    isProd: { enumerable, value: isProd },
+    isTest: { enumerable, value: computedNodeEnv === 'test' },
   })
   return envObj as T & CleanedEnvAccessors
 }
