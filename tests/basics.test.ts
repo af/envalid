@@ -13,6 +13,28 @@ test('missing required string field', () => {
   expect(() => cleanEnv({}, { FOO: str() }, makeSilent)).toThrow()
 })
 
+test('missing field message does not say "undefined" when desc is omitted', () => {
+  // `desc` is optional, so the common case must not leak "undefined" into
+  // the error message (which also suppresses the reporter's "(required)")
+  let message: string | undefined
+  try {
+    cleanEnv({}, { FOO: str() }, makeSilent)
+  } catch (err) {
+    message = (err as Error).message
+  }
+  expect(message).toBe('')
+
+  expect(() => cleanEnv({}, { FOO: str({ example: 'bar' }) }, makeSilent)).toThrowError(
+    '(eg. "bar")',
+  )
+  expect(() =>
+    cleanEnv({}, { FOO: str({ docs: 'https://example.com' }) }, makeSilent),
+  ).toThrowError('See https://example.com')
+  expect(() =>
+    cleanEnv({}, { FOO: str({ desc: 'A foo', example: 'bar' }) }, makeSilent),
+  ).toThrowError('A foo (eg. "bar")')
+})
+
 test('output is immutable', () => {
   const env = cleanEnv({ FOO: 'bar' }, { FOO: str() })
   // @ts-expect-error This misuse should be a type error

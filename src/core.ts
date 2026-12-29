@@ -37,7 +37,9 @@ function validateVar<T>({
 export function formatSpecDescription<T>(spec: Spec<T>) {
   const egText = spec.example ? ` (eg. "${spec.example}")` : ''
   const docsText = spec.docs ? `. See ${spec.docs}` : ''
-  return `${spec.desc}${egText}${docsText}`
+  // `desc` is optional; interpolating it directly would report a missing
+  // var as "undefined" (and suppress the reporter's "(required)" fallback)
+  return `${spec.desc ?? ''}${egText}${docsText}`.trim().replace(/^\.\s*/, '')
 }
 
 const readRawEnvValue = <T>(
