@@ -89,6 +89,24 @@ test('email()', () => {
 
   expect(() => cleanEnv({ FOO: 'asdf@asdf' }, spec, makeSilent)).toThrow()
   expect(() => cleanEnv({ FOO: '1' }, spec, makeSilent)).toThrow()
+  // Clearly invalid addresses must not pass the permissive regex
+  for (const invalid of [
+    'foo@bar..com',
+    '.foo@example.com',
+    'foo.@example.com',
+    'foo..bar@example.com',
+    'foo@-example.com',
+    'foo@example-.com',
+    'foo@example.com.',
+    'foo@example.c',
+    'foo@example.123',
+    'foo@[999.0.0.1]',
+  ]) {
+    expect(() => cleanEnv({ FOO: invalid }, spec, makeSilent)).toThrow()
+  }
+  assertPassthrough({ FOO: 'foo@[127.0.0.1]' }, spec)
+  assertPassthrough({ FOO: 'foo@[IPv6:::1]' }, spec)
+  assertPassthrough({ FOO: 'foo+tag@sub.example.co.uk' }, spec)
 })
 
 test('host()', () => {

@@ -71,7 +71,26 @@ export const str = makeValidator<string>((input: string) => {
 })
 
 export const email = makeValidator<string>((x: string) => {
-  if (EMAIL_REGEX.test(x)) return x
+  // The regex above is intentionally permissive, but it also accepts
+  // addresses that are invalid under any reading: empty domain labels
+  // ("foo@bar..com"), labels starting or ending with a hyphen, a
+  // one-character or all-numeric TLD, and local parts with leading,
+  // trailing, or consecutive dots. Reject those, while still accepting
+  // IP-literal domains such as "foo@[127.0.0.1]" and "foo@[IPv6:::1]"
+  // (the latter has no dot, so it never matches EMAIL_REGEX).
+  const ipLiteral = /^([^@\s]+)@\[([^\]]+)\]$/.exec(x)
+  if (ipLiteral) {
+    const [, local, address] = ipLiteral
+    const localOk = !local.startsWith('.') && !local.endsWith('.') && !local.includes('..')
+    if (localOk && isIP(address.replace(/^IPv6:/i, ''))) return x
+  } else if (EMAIL_REGEX.test(x)) {
+    const [local, domain] = x.split('@')
+    const localOk = !local.startsWith('.') && !local.endsWith('.') && !local.includes('..')
+    const labels = domain.split('.')
+    const domainOk =
+      labels.length >= 2 && labels[labels.length - 1].length >= 2 && isFQDN(domain)
+    if (localOk && domainOk) return x
+  }
   throw new EnvError(`Invalid email address: "${x}"`)
 })
 
